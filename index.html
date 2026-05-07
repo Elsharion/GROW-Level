@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Grow Level</title>
+
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    background: transparent;
+    color: #263238;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  #growLevelApp {
+    width: 100%;
+    max-width: 980px;
+    height: 100vh; max-height: 760px; min-height: 560px;
+    margin: 0 auto;
+    padding: 10px;
+    background: linear-gradient(#b8ecff, #fff4c7);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+
+  h1 {
+    margin: 4px 0 2px;
+    font-size: clamp(1.65rem, 5vw, 2.8rem);
+    line-height: 1.05;
+  }
+
+  .subtitle {
+    margin: 0 8px 8px;
+    font-size: clamp(.78rem, 2.4vw, 1rem);
+    color: #455a64;
+  }
+
+  #viewport {
+    position: relative;
+    width: 100%;
+    height: clamp(220px, 38vh, 292px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,.75) 0 22px, transparent 23px),
+      radial-gradient(circle at 75% 18%, rgba(255,255,255,.65) 0 30px, transparent 31px),
+      linear-gradient(#8fd8ff 0 58%, #82d96e 58% 100%);
+    border: 4px solid #4e8cff;
+    border-radius: 18px;
+    box-shadow: 0 6px 0 #2f5fab;
+  }
+
+  #level {
+    position: relative;
+    min-width: 1180px;
+    height: 100%;
+  }
+
+  .ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 76px;
+    background:
+      linear-gradient(#49a942 0 10px, transparent 10px),
+      repeating-linear-gradient(45deg, #7b4f2b, #7b4f2b 12px, #8f633a 12px, #8f633a 24px);
+    border-top: 6px solid #43a047;
+  }
+
+  .hill {
+    position: absolute;
+    bottom: 66px;
+    width: 170px;
+    height: 70px;
+    background: rgba(76, 175, 80, 0.48);
+    border-radius: 100px 100px 0 0;
+    z-index: 0;
+  }
+
+  .hill.one { left: 55px; }
+  .hill.two { left: 690px; width: 240px; height: 84px; }
+
+  #hero {
+    position: absolute;
+    left: 36px;
+    bottom: 82px;
+    font-size: 42px;
+    z-index: 50;
+    transition: left 0.18s linear, transform .2s;
+  }
+
+  .hero-walk { animation: bounce .32s infinite alternate; }
+
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-8px); }
+  }
+
+  .hero-defeated { transform: rotate(90deg) !important; }
+
+  .hero-celebrate { animation: celebrate .32s infinite alternate; }
+
+  @keyframes celebrate {
+    from { transform: rotate(-10deg) scale(1.08); }
+    to { transform: rotate(10deg) scale(1.2); }
+  }
+
+  .hero-confused::after {
+    content: "❓";
+    position: absolute;
+    top: -28px;
+    left: 14px;
+    font-size: 28px;
+  }
+
+  .hero-bored::after {
+    content: "💤";
+    position: absolute;
+    top: -28px;
+    left: 14px;
+    font-size: 28px;
+  }
+
+  .hero-swing::after {
+    content: "💥";
+    position: absolute;
+    right: -28px;
+    top: 0;
+    font-size: 30px;
+    animation: hitFlash .25s ease-out;
+  }
+
+  @keyframes hitFlash {
+    from { transform: scale(.2); opacity: .2; }
+    to { transform: scale(1.25); opacity: 1; }
+  }
+
+  .slot {
+    position: absolute;
+    bottom: 76px;
+    width: 92px;
+    height: 120px;
+    transform: translateX(-50%);
+    z-index: 8;
+    animation: pop .25s ease-out;
+  }
+
+  @keyframes pop {
+    from { transform: translateX(-50%) scale(0); }
+    to { transform: translateX(-50%) scale(1); }
+  }
+
+  .slot-label {
+    position: absolute;
+    bottom: -29px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    background: white;
+    border: 2px solid #263238;
+    border-radius: 12px;
+    padding: 2px 7px;
+    white-space: nowrap;
+    z-index: 30;
+  }
+
+  .ghost-label { opacity: .55; }
+
+  .road-strip {
+    position: absolute;
+    bottom: -5px;
+    left: -55px;
+    width: 135px;
+    height: 30px;
+    border-radius: 12px 12px 0 0;
+    background:
+      repeating-linear-gradient(90deg, #9e9e9e 0 18px, #8a8a8a 18px 20px);
+    border: 3px solid #616161;
+    box-shadow: inset 0 6px rgba(255,255,255,.22);
+  }
+
+  .road-strip::after {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 108px;
+    height: 4px;
+    background: repeating-linear-gradient(90deg, #fff176 0 14px, transparent 14px 24px);
+  }
+
+  .wall-block {
+    position: absolute;
+    left: 16px;
+    bottom: 0;
+    width: 62px;
+    height: 86px;
+    border: 3px solid #5d4037;
+    border-radius: 8px 8px 2px 2px;
+    background: linear-gradient(#d9825b, #c56542);
+    box-shadow: 0 5px 0 #8d3b24;
+    overflow: hidden;
+  }
+
+  .wall-block::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 18px, rgba(93,64,55,.65) 18px 21px),
+      repeating-linear-gradient(90deg, transparent 0 26px, rgba(93,64,55,.65) 26px 29px);
+  }
+
+  .wall-hole {
+    position: absolute;
+    left: 28px;
+    bottom: 0;
+    width: 38px;
+    height: 56px;
+    background: #3e2723;
+    border: 3px solid #2a1710;
+    border-radius: 18px 18px 2px 2px;
+    z-index: 2;
+  }
+
+  .gate {
+    position: absolute;
+    left: 16px;
+    bottom: 0;
+    width: 62px;
+    height: 84px;
+    border: 5px solid #5d4037;
+    border-radius: 30px 30px 4px 4px;
+    background: repeating-linear-gradient(90deg, #8d6e63 0 8px, #6d4c41 8px 14px);
+    box-shadow: 0 5px 0 #3e2723;
+    transition: transform .55s ease, opacity .55s ease;
+    transform-origin: left bottom;
+    z-index: 4;
+  }
+
+  .gate.open {
+    transform: rotateY(72deg) skewY(-8deg);
+    opacity: .45;
+  }
+
+  .gate-lock {
+    position: absolute;
+    left: 33px;
+    bottom: 34px;
+    width: 28px;
+    height: 24px;
+    background: #ffca28;
+    border: 3px solid #f57f17;
+    border-radius: 7px;
+    z-index: 6;
+    transition: opacity .35s ease;
+  }
+
+  .gate-lock::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: -18px;
+    width: 13px;
+    height: 17px;
+    border: 4px solid #f57f17;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .gate-lock.used { opacity: 0; }
+
+  .goal-pole {
+    position: absolute;
+    left: 38px;
+    bottom: 0;
+    width: 7px;
+    height: 98px;
+    background: #6d4c41;
+    border-radius: 4px;
+  }
+
+  .goal-flag {
+    position: absolute;
+    left: 45px;
+    bottom: 60px;
+    width: 50px;
+    height: 34px;
+    background: #ffeb3b;
+    border: 3px solid #f57f17;
+    border-radius: 0 12px 12px 0;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+  }
+
+  .goal-base {
+    position: absolute;
+    left: 24px;
+    bottom: -4px;
+    width: 42px;
+    height: 12px;
+    background: #795548;
+    border-radius: 10px 10px 2px 2px;
+  }
+
+  .key-pickup {
+    position: absolute;
+    left: 24px;
+    bottom: 42px;
+    font-size: 42px;
+    animation: floatKey .9s infinite alternate;
+    filter: drop-shadow(0 5px 0 rgba(0,0,0,.18));
+    transition: opacity .28s ease, transform .28s ease;
+  }
+
+  .key-pickup.taken {
+    opacity: 0;
+    transform: scale(0);
+  }
+
+  .sparkle {
+    position: absolute;
+    left: 60px;
+    bottom: 74px;
+    font-size: 18px;
+    animation: twinkle .5s infinite alternate;
+  }
+
+  @keyframes floatKey {
+    from { transform: translateY(0) rotate(-12deg); }
+    to { transform: translateY(-10px) rotate(8deg); }
+  }
+
+  @keyframes twinkle {
+    from { opacity: .4; transform: scale(.8); }
+    to { opacity: 1; transform: scale(1.2); }
+  }
+
+  .sword-pedestal {
+    position: absolute;
+    left: 24px;
+    bottom: 0;
+    width: 42px;
+    height: 18px;
+    background: #90a4ae;
+    border: 3px solid #455a64;
+    border-radius: 10px 10px 2px 2px;
+  }
+
+  .sword-icon {
+    position: absolute;
+    left: 25px;
+    bottom: 18px;
+    font-size: 46px;
+    transform: rotate(-22deg);
+    filter: drop-shadow(0 4px 0 rgba(0,0,0,.18));
+    transition: opacity .28s ease, transform .28s ease;
+  }
+
+  .sword-icon.taken {
+    opacity: 0;
+    transform: scale(0) rotate(-22deg);
+  }
+
+  .tutorial-sign {
+    position: absolute;
+    left: 56px;
+    bottom: 52px;
+    width: 34px;
+    height: 26px;
+    background: #fff8e1;
+    border: 3px solid #8d6e63;
+    border-radius: 6px;
+    font-size: 16px;
+    line-height: 20px;
+  }
+
+  .enemy-body {
+    position: absolute;
+    left: 20px;
+    bottom: 0;
+    width: 54px;
+    height: 46px;
+    background: #9c27b0;
+    border: 3px solid #4a148c;
+    border-radius: 48% 48% 35% 35%;
+    box-shadow: 0 5px 0 #6a1b9a;
+    animation: enemyBob .7s infinite alternate;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+
+  .enemy-body::before {
+    content: "•  •";
+    position: absolute;
+    top: 8px;
+    left: 9px;
+    color: white;
+    font-size: 22px;
+    letter-spacing: 7px;
+  }
+
+  .enemy-body::after {
+    content: "";
+    position: absolute;
+    left: 16px;
+    top: 30px;
+    width: 22px;
+    height: 6px;
+    background: #fff;
+    border-radius: 0 0 10px 10px;
+  }
+
+  .enemy-body.defeated, .boss-body.defeated {
+    opacity: 0;
+    transform: scale(0) rotate(25deg);
+  }
+
+  @keyframes enemyBob {
+    from { transform: translateY(0); }
+    to { transform: translateY(-5px); }
+  }
+
+  .boss-body {
+    position: absolute;
+    left: 7px;
+    bottom: 0;
+    width: 78px;
+    height: 82px;
+    background: linear-gradient(#ef5350, #b71c1c);
+    border: 4px solid #7f0000;
+    border-radius: 45% 45% 22% 22%;
+    box-shadow: 0 7px 0 #7f0000;
+    animation: bossPulse .8s infinite alternate;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+
+  .boss-body::before {
+    content: "▲   ▲";
+    position: absolute;
+    top: -20px;
+    left: 8px;
+    color: #7f0000;
+    font-size: 22px;
+    letter-spacing: 14px;
+  }
+
+  .boss-face {
+    position: absolute;
+    left: 17px;
+    top: 18px;
+    color: white;
+    font-weight: bold;
+    font-size: 25px;
+  }
+
+  .boss-mouth {
+    position: absolute;
+    left: 22px;
+    top: 50px;
+    width: 35px;
+    height: 9px;
+    background: #212121;
+    border-radius: 0 0 20px 20px;
+  }
+
+  @keyframes bossPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+  }
+
+  #inventory {
+    position: sticky;
+    left: 8px;
+    top: 8px;
+    width: fit-content;
+    background: rgba(255,255,255,.88);
+    border: 3px solid #4e8cff;
+    border-radius: 16px;
+    padding: 5px 9px;
+    font-weight: bold;
+    z-index: 80;
+    box-shadow: 0 4px rgba(47,95,171,.3);
+    font-size: .9rem;
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 12px 0 8px;
+  }
+
+  button {
+    border: none;
+    border-radius: 16px;
+    padding: 10px 6px;
+    min-height: 64px;
+    font-size: clamp(.78rem, 2.2vw, .98rem);
+    font-weight: bold;
+    background: #ffffff;
+    color: #263238;
+    box-shadow: 0 4px 0 #b0bec5;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #b0bec5;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .icon {
+    display: block;
+    font-size: 1.55rem;
+    margin-bottom: 2px;
+  }
+
+  #orderDisplay {
+    background: white;
+    border-radius: 14px;
+    padding: 7px;
+    margin: 8px 0 0;
+    font-weight: bold;
+    min-height: 34px;
+    font-size: clamp(.72rem, 2vw, .95rem);
+  }
+
+  #resultPanel {
+    display: none;
+    background: white;
+    border: 4px solid #ffca28;
+    border-radius: 20px;
+    padding: 12px;
+    margin: 8px auto 0;
+    box-shadow: 0 6px 0 #f9a825;
+    max-height: 168px;
+    overflow-y: auto;
+  }
+
+  #resultTitle {
+    font-size: 1.35rem;
+    margin: 2px 0;
+  }
+
+  #resultExplanation {
+    font-size: .95rem;
+    margin: 6px 0;
+  }
+
+  #finalOrder {
+    font-size: .82rem;
+    margin: 4px 0 8px;
+  }
+
+  #resetBtn {
+    background: #ff80ab;
+    color: white;
+    box-shadow: 0 4px 0 #c2185b;
+    width: 100%;
+    max-width: 260px;
+    min-height: 48px;
+  }
+
+  @media (max-width: 650px) {
+    #growLevelApp {
+      min-height: 620px; height: 100vh;
+      padding: 8px;
+      border-radius: 12px;
+    }
+
+    #viewport { height: 235px; }
+
+    .buttons { grid-template-columns: repeat(2, 1fr); }
+
+    button {
+      min-height: 58px;
+    }
+
+    #resultPanel { max-height: 155px; }
+  }
+
+  @media (max-height: 620px) {
+    h1 { font-size: 1.6rem; }
+    .subtitle { display: none; }
+    #viewport { height: 210px; }
+    button {
+      min-height: 52px;
+      padding: 7px 5px;
+    }
+    .icon { font-size: 1.25rem; }
+  }
+</style>
+</head>
+
+<body>
+<div id="growLevelApp">
+  <h1>🌱 Grow Level</h1>
+  <p class="subtitle">Choose the design elements. The level will arrange itself based on your logic.</p>
+
+  <section id="viewport">
+    <div id="level">
+      <div id="inventory">🎒 Key: ❌ &nbsp; Sword: ❌</div>
+      <div class="hill one"></div>
+      <div class="hill two"></div>
+      <div id="hero">🧒</div>
+      <div class="ground"></div>
+    </div>
+  </section>
+
+  <div id="orderDisplay">Order: —</div>
+
+  <section class="buttons" id="buttons"></section>
+
+  <section id="resultPanel">
+    <h2 id="resultTitle"></h2>
+    <p id="resultExplanation"></p>
+    <p id="finalOrder"></p>
+    <button id="resetBtn">🔄 Reset Game</button>
+  </section>
+</div>
+
+<script>
+(function () {
+  const elements = [
+    { name: "Road", icon: "🛤️" },
+    { name: "Wall", icon: "🧱" },
+    { name: "Target", icon: "🎯" },
+    { name: "Enemy", icon: "👾" },
+    { name: "Lock", icon: "🔒" },
+    { name: "Key", icon: "🔑" },
+    { name: "Sword", icon: "⚔️" },
+    { name: "Boss", icon: "🐉" }
+  ];
+
+  /*
+    Perfect flow now supports two valid starts:
+    1. Target → Road → Wall → Key → Lock → Sword → Enemy → Boss
+    2. Road → Target → Wall → Key → Lock → Sword → Enemy → Boss
+  */
+  const chosenOrder = [];
+  const perfectTail = ["Wall", "Key", "Lock", "Sword", "Enemy", "Boss"];
+
+  const buttonsContainer = document.getElementById("buttons");
+  const level = document.getElementById("level");
+  const hero = document.getElementById("hero");
+  const inventory = document.getElementById("inventory");
+  const orderDisplay = document.getElementById("orderDisplay");
+  const resultPanel = document.getElementById("resultPanel");
+  const resultTitle = document.getElementById("resultTitle");
+  const resultExplanation = document.getElementById("resultExplanation");
+  const finalOrder = document.getElementById("finalOrder");
+  const resetBtn = document.getElementById("resetBtn");
+
+  let objectRefs = {};
+  let simulationEvents = [];
+  let hasKey = false;
+  let hasSword = false;
+  let isAnimating = false;
+
+  function createButtons() {
+    elements.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.innerHTML = `<span class="icon">${item.icon}</span>${item.name}`;
+      btn.addEventListener("click", () => selectElement(item, btn));
+      buttonsContainer.appendChild(btn);
+    });
+  }
+
+  function selectElement(item, button) {
+    if (isAnimating) return;
+
+    chosenOrder.push(item.name);
+    button.disabled = true;
+    updateOrderDisplay();
+
+    if (chosenOrder.length === 8) {
+      isAnimating = true;
+      disableAllButtons();
+      const result = evaluateOrder();
+      buildLogicalLevel();
+      setTimeout(() => animateHero(result), 700);
+    } else {
+      showPlanningPreview();
+    }
+  }
+
+  function updateOrderDisplay() {
+    orderDisplay.textContent = "Order: " + chosenOrder.join(" → ");
+  }
+
+  function disableAllButtons() {
+    document.querySelectorAll("#buttons button").forEach(btn => btn.disabled = true);
+  }
+
+  function pos(name) {
+    return chosenOrder.indexOf(name) + 1;
+  }
+
+  function isPerfectOrder(order) {
+    const firstTwo = order.slice(0, 2);
+    const roadAndTargetFirst =
+      firstTwo.includes("Road") &&
+      firstTwo.includes("Target");
+
+    const tail = order.slice(2);
+    const tailValid = perfectTail.every((item, i) => tail[i] === item);
+
+    return roadAndTargetFirst && tailValid;
+  }
+
+  function evaluateOrder() {
+    const enemyPos = pos("Enemy");
+    const bossPos = pos("Boss");
+    const swordPos = pos("Sword");
+    const lockPos = pos("Lock");
+    const keyPos = pos("Key");
+    const targetPos = pos("Target");
+    const roadPos = pos("Road");
+    const wallPos = pos("Wall");
+    const isPerfect = isPerfectOrder(chosenOrder);
+
+    if (isPerfect) {
+      return {
+        type: "success",
+        title: "Well-Designed Level",
+        explanation: "The player gets direction and goal clarity, solves a challenge, learns combat, practices, and then faces a final boss."
+      };
+    }
+
+    if (enemyPos < swordPos || bossPos < swordPos) {
+      return { type: "defeat", title: "Unfair Level", explanation: "The player is forced into combat before learning how to fight." };
+    }
+
+    if (lockPos < keyPos) {
+      return { type: "confused", title: "Impossible Level", explanation: "The player is blocked without any solution." };
+    }
+
+    if (targetPos > 3) {
+      return { type: "confused", title: "Confusing Level", explanation: "The player does not understand what they are trying to do." };
+    }
+
+    if (roadPos > 5) {
+      return { type: "confused", title: "Lost Level", explanation: "The player does not know where to go or how the level flows." };
+    }
+
+    if (swordPos < bossPos && bossPos < enemyPos) {
+      return { type: "bossDefeat", title: "No Practice Level", explanation: "The player learned the mechanic, but faced the boss before practicing against a smaller enemy." };
+    }
+
+    if (wallPos > keyPos && wallPos > lockPos) {
+      return { type: "bored", title: "Pointless Level", explanation: "There was no meaningful obstacle to overcome." };
+    }
+
+    if (enemyPos <= 4 && bossPos <= 4) {
+      return { type: "defeat", title: "Overwhelming Level", explanation: "Too much difficulty appears too early." };
+    }
+
+    if ((swordPos === 1 || swordPos === 2) && (enemyPos === 6 || enemyPos === 7) && bossPos === 8) {
+      return { type: "bored", title: "Flat Level", explanation: "The player has tools, but nothing interesting happens for too long." };
+    }
+
+    if (enemyPos === 7 && bossPos === 8) {
+      return { type: "bored", title: "Too Easy Level", explanation: "The level works, but the challenge arrives too late." };
+    }
+
+    return { type: "playable", title: "Playable Level", explanation: "The level works, but its flow could be improved." };
+  }
+
+  function showPlanningPreview() {
+    clearLevelObjects();
+
+    chosenOrder.forEach((name, index) => {
+      const x = 130 + index * 105;
+      createObject(name, x, true);
+    });
+  }
+
+  function buildLogicalLevel() {
+    clearLevelObjects();
+    objectRefs = {};
+    simulationEvents = [];
+    hasKey = false;
+    hasSword = false;
+    updateInventory();
+
+    const sequence = makeLogicalSequence();
+    let x = 120;
+
+    sequence.forEach(name => {
+      const gap = name === "Boss" ? 135 : 115;
+      x += gap;
+
+      const obj = createObject(name, x, false);
+      objectRefs[name] = obj;
+      simulationEvents.push({ name, x });
+    });
+
+    document.getElementById("viewport").scrollTo({ left: 0, behavior: "smooth" });
+  }
+
+  function makeLogicalSequence() {
+    const sequence = [];
+
+    function add(name) {
+      if (!sequence.includes(name)) sequence.push(name);
+    }
+
+    const keyBeforeLock = pos("Key") < pos("Lock");
+    const swordBeforeEnemy = pos("Sword") < pos("Enemy");
+    const swordBeforeBoss = pos("Sword") < pos("Boss");
+    const bossBeforeEnemy = pos("Boss") < pos("Enemy");
+
+    if (pos("Road") <= 5) add("Road");
+    if (pos("Target") <= 3) add("TargetSign");
+
+    if (keyBeforeLock) {
+      add("Key");
+      add("WallGate");
+    } else {
+      add("WallGate");
+      add("Key");
+    }
+
+    if (pos("Wall") > pos("Key") && pos("Wall") > pos("Lock")) {
+      add("Wall");
+    }
+
+    if (bossBeforeEnemy) {
+      if (swordBeforeBoss) add("Sword");
+      add("Boss");
+      if (!swordBeforeBoss) add("Sword");
+      add("Enemy");
+    } else {
+      if (swordBeforeEnemy) add("Sword");
+      add("Enemy");
+      if (!swordBeforeEnemy && !sequence.includes("Sword")) add("Sword");
+      add("Boss");
+    }
+
+    if (pos("Road") > 5) add("Road");
+    add("Target");
+
+    return sequence;
+  }
+
+  function clearLevelObjects() {
+    document.querySelectorAll(".slot").forEach(el => el.remove());
+  }
+
+  function createObject(name, x, ghost) {
+    const div = document.createElement("div");
+    div.className = "slot obj-" + name.toLowerCase();
+    div.style.left = `${x}px`;
+    if (ghost) div.style.opacity = ".6";
+    div.innerHTML = getObjectHTML(name, ghost);
+    level.appendChild(div);
+    return div;
+  }
+
+  function getObjectHTML(name, ghost) {
+    const ghostClass = ghost ? " ghost-label" : "";
+
+    switch (name) {
+      case "Road":
+        return `<div class="road-strip"></div><span class="slot-label${ghostClass}">Road</span>`;
+      case "Wall":
+        return `<div class="wall-block"></div><span class="slot-label${ghostClass}">Wall</span>`;
+      case "WallGate":
+        return `<div class="wall-block"></div><div class="wall-hole"></div><div class="gate"></div><div class="gate-lock"></div><span class="slot-label${ghostClass}">Locked Wall</span>`;
+      case "TargetSign":
+        return `<div class="goal-pole"></div><div class="goal-flag">?</div><div class="goal-base"></div><span class="slot-label${ghostClass}">Goal Hint</span>`;
+      case "Target":
+        return `<div class="goal-pole"></div><div class="goal-flag">★</div><div class="goal-base"></div><span class="slot-label${ghostClass}">Goal</span>`;
+      case "Enemy":
+        return `<div class="enemy-body"></div><span class="slot-label${ghostClass}">Enemy</span>`;
+      case "Lock":
+        return `<div class="gate"></div><div class="gate-lock"></div><span class="slot-label${ghostClass}">Lock</span>`;
+      case "Key":
+        return `<div class="key-pickup">🔑</div><div class="sparkle">✨</div><span class="slot-label${ghostClass}">Key</span>`;
+      case "Sword":
+        return `<div class="sword-pedestal"></div><div class="sword-icon">⚔️</div><div class="tutorial-sign">!</div><span class="slot-label${ghostClass}">Sword</span>`;
+      case "Boss":
+        return `<div class="boss-body"><div class="boss-face">• •</div><div class="boss-mouth"></div></div><span class="slot-label${ghostClass}">Boss</span>`;
+      default:
+        return "";
+    }
+  }
+
+  function updateInventory() {
+    inventory.innerHTML = `🎒 Key: ${hasKey ? "✅" : "❌"} &nbsp; Sword: ${hasSword ? "✅" : "❌"}`;
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  function moveHeroTo(x) {
+    const viewport = document.getElementById("viewport");
+
+    return new Promise(resolve => {
+      hero.className = "hero-walk";
+      hero.textContent = hasSword ? "🧒⚔️" : hasKey ? "🧒🔑" : "🧒";
+
+      const current = parseFloat(hero.style.left || "36");
+      const distance = Math.abs(x - current);
+      const duration = Math.max(350, distance * 4);
+
+      hero.style.transition = `left ${duration}ms linear, transform .2s`;
+      hero.style.left = `${x}px`;
+
+      const scrollTimer = setInterval(() => {
+        const hx = parseFloat(hero.style.left || "36");
+        viewport.scrollTo({ left: Math.max(0, hx - viewport.clientWidth / 2), behavior: "auto" });
+      }, 50);
+
+      setTimeout(() => {
+        clearInterval(scrollTimer);
+        resolve();
+      }, duration + 20);
+    });
+  }
+
+  async function animateHero(result) {
+    hero.style.transition = "none";
+    hero.style.left = "36px";
+    hero.className = "";
+    hero.textContent = "🧒";
+
+    await sleep(250);
+
+    for (const event of simulationEvents) {
+      await moveHeroTo(event.x - 20);
+
+      if (event.name === "Key") await collectKey();
+      if (event.name === "Sword") await collectSword();
+
+      if (event.name === "WallGate") {
+        const canPass = await tryOpenGate();
+        if (!canPass) return failConfused(result);
+      }
+
+      if (event.name === "Enemy") {
+        const won = await fight("Enemy");
+        if (!won) return failDefeat(result);
+      }
+
+      if (event.name === "Boss") {
+        const won = await fight("Boss");
+        if (!won) return failDefeat(result);
+      }
+
+      if ((result.title === "Confusing Level" || result.title === "Lost Level") && event.name === "Road") {
+        return failConfused(result);
+      }
+    }
+
+    if (result.type === "success") finishSuccess(result);
+    else if (result.type === "playable" || result.type === "bored") finishBored(result);
+    else showResult(result);
+  }
+
+  async function collectKey() {
+    hasKey = true;
+    updateInventory();
+
+    const key = objectRefs["Key"]?.querySelector(".key-pickup");
+    const sparkle = objectRefs["Key"]?.querySelector(".sparkle");
+
+    hero.className = "";
+    hero.textContent = "🧒🔑";
+
+    if (key) key.classList.add("taken");
+    if (sparkle) sparkle.style.opacity = "0";
+
+    await sleep(450);
+  }
+
+  async function collectSword() {
+    hasSword = true;
+    updateInventory();
+
+    const sword = objectRefs["Sword"]?.querySelector(".sword-icon");
+
+    hero.className = "";
+    hero.textContent = "🧒⚔️";
+
+    if (sword) sword.classList.add("taken");
+
+    await sleep(450);
+  }
+
+  async function tryOpenGate() {
+    hero.className = "";
+    hero.textContent = hasKey ? "🧒🔑" : "🤔";
+
+    if (!hasKey) {
+      await sleep(700);
+      return false;
+    }
+
+    const gateObj = objectRefs["WallGate"];
+    const gate = gateObj?.querySelector(".gate");
+    const lock = gateObj?.querySelector(".gate-lock");
+
+    if (lock) lock.classList.add("used");
+    await sleep(250);
+    if (gate) gate.classList.add("open");
+
+    hasKey = false;
+    updateInventory();
+    hero.textContent = hasSword ? "🧒⚔️" : "🧒";
+
+    await sleep(650);
+    return true;
+  }
+
+  async function fight(name) {
+    hero.className = "hero-swing";
+    hero.textContent = hasSword ? "🧒⚔️" : "🧒";
+
+    await sleep(300);
+
+    if (!hasSword) {
+      hero.textContent = "😨";
+      await sleep(450);
+      return false;
+    }
+
+    const target = objectRefs[name]?.querySelector(name === "Boss" ? ".boss-body" : ".enemy-body");
+
+    hero.className = "hero-swing";
+    await sleep(250);
+    hero.className = "hero-swing";
+    await sleep(250);
+
+    if (target) target.classList.add("defeated");
+
+    await sleep(500);
+    hero.className = "";
+    hero.textContent = "🧒⚔️";
+    return true;
+  }
+
+  function failDefeat(result) {
+    hero.className = "hero-defeated";
+    hero.textContent = "😵";
+    setTimeout(() => showResult(result), 850);
+  }
+
+  function failConfused(result) {
+    hero.className = "hero-confused";
+    hero.textContent = "🤔";
+    setTimeout(() => showResult(result), 900);
+  }
+
+  function finishBored(result) {
+    hero.className = "hero-bored";
+    hero.textContent = hasSword ? "🧒⚔️" : "😐";
+    setTimeout(() => showResult(result), 900);
+  }
+
+  function finishSuccess(result) {
+    hero.className = "hero-celebrate";
+    hero.textContent = "🥳";
+    setTimeout(() => showResult(result), 900);
+  }
+
+  function showResult(result) {
+    resultTitle.textContent = result.title;
+    resultExplanation.textContent = result.explanation;
+    finalOrder.innerHTML = `<strong>Your order:</strong> ${chosenOrder.join(" → ")}`;
+    resultPanel.style.display = "block";
+  }
+
+  function resetGame() {
+    chosenOrder.length = 0;
+    objectRefs = {};
+    simulationEvents = [];
+    hasKey = false;
+    hasSword = false;
+    isAnimating = false;
+    updateInventory();
+
+    buttonsContainer.innerHTML = "";
+    resultPanel.style.display = "none";
+    orderDisplay.textContent = "Order: —";
+
+    clearLevelObjects();
+
+    hero.style.transition = "none";
+    hero.style.left = "36px";
+    hero.className = "";
+    hero.textContent = "🧒";
+
+    document.getElementById("viewport").scrollTo({ left: 0, behavior: "smooth" });
+
+    createButtons();
+  }
+
+  resetBtn.addEventListener("click", resetGame);
+  createButtons();
+})();
+</script>
+</body>
+</html>
